@@ -42,6 +42,46 @@ watch(accessKey, () => {
   if (identity && !canVisit(identity, route.path)) navigateTo(homePath(identity), { replace: true })
 })
 
+// ---------- 側邊欄收合 ----------
+// 只在 1280px 以上有作用（要跟 main.css 的斷點一致）：960～1279px 本來就是只有圖示的窄欄，959px 以下改用底部 tabbar
+const SIDEBAR_KEY = 'course-admin.sidebar-collapsed'
+const SIDEBAR_TOGGLE_QUERY = '(min-width: 1280px)'
+
+// localStorage 可能不能用（隱私模式、被封鎖），讀不到就當作展開。
+// 整站只跑在前端，直接在 setup 讀，第一次畫面就是正確的寬度，不會先展開再收起來
+function readSidebarCollapsed() {
+  try {
+    return localStorage.getItem(SIDEBAR_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+const sidebarCollapsed = ref(readSidebarCollapsed())
+
+function toggleSidebar() {
+  sidebarCollapsed.value = !sidebarCollapsed.value
+  try {
+    localStorage.setItem(SIDEBAR_KEY, sidebarCollapsed.value ? '1' : '0')
+  } catch {
+    // 存不了就只在這次瀏覽有效
+  }
+}
+
+// 按 [ 切換；正在打字、組字、按著組合鍵，或有抽屜、彈窗開著時不攔截
+function onSidebarKeydown(event: KeyboardEvent) {
+  if (event.key !== '[' || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return
+  if (event.isComposing || event.keyCode === 229) return
+  const target = event.target as HTMLElement | null
+  if (target?.isContentEditable || target?.closest('input, textarea, select, [contenteditable], dialog')) return
+  if (!window.matchMedia(SIDEBAR_TOGGLE_QUERY).matches) return
+  event.preventDefault()
+  toggleSidebar()
+}
+
+onMounted(() => window.addEventListener('keydown', onSidebarKeydown))
+onBeforeUnmount(() => window.removeEventListener('keydown', onSidebarKeydown))
+
 const passwordOpen = ref(false)
 
 async function logout() {
@@ -52,7 +92,7 @@ async function logout() {
 </script>
 
 <template>
-  <div class="shell">
+  <div class="shell" :class="{ 'shell--collapsed': sidebarCollapsed }">
     <aside class="side">
       <NuxtLink :to="homePath(session)" class="brand" aria-label="TheCodingPro 課程後台">
         <span class="brand__mark" aria-hidden="true">T</span>
@@ -81,6 +121,18 @@ async function logout() {
           <span class="truncate">{{ roleLabel(session) }}</span>
         </p>
       </div>
+      <button
+        type="button"
+        class="side__toggle"
+        :aria-label="sidebarCollapsed ? '展開側邊欄' : '收合側邊欄'"
+        :aria-expanded="!sidebarCollapsed"
+        :title="sidebarCollapsed ? '展開側邊欄（[）' : '收合側邊欄（[）'"
+        aria-keyshortcuts="["
+        @click="toggleSidebar"
+      >
+        <SvgIcon :name="sidebarCollapsed ? 'chevron-right' : 'chevron-left'" />
+        <span class="side__label" aria-hidden="true">收合側邊欄</span>
+      </button>
     </aside>
 
     <div class="main">

@@ -835,6 +835,57 @@ a {
   font-size: var(--t-label);
 }
 
+/* 收合／展開側邊欄的按鈕，排在選單最下面；1280px 以上才出現 */
+.side__toggle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: var(--s-3);
+  width: 100%;
+  height: 36px;
+  padding: 0 var(--s-3);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--side-muted);
+  font-size: var(--t-label);
+  font-weight: 500;
+  transition:
+    background-color var(--m-out) var(--ease),
+    color var(--m-out) var(--ease);
+}
+
+.side__toggle .svg-icon {
+  font-size: 18px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .side__toggle:hover {
+    background: rgb(255 255 255 / 0.06);
+    color: var(--side-ink);
+  }
+}
+
+.side__toggle:active {
+  background: rgb(255 255 255 / 0.1);
+}
+
+/* 沒有使用者資訊時由按鈕自己推到最下面；有的話緊貼在使用者資訊下方 */
+.side__group + .side__toggle {
+  margin-top: auto;
+}
+
+.side__foot + .side__toggle {
+  margin-top: calc(var(--s-2) - var(--s-6));
+}
+
+@media (max-width: 1279px) {
+  .side__toggle {
+    display: none;
+  }
+}
+
 .main {
   display: flex;
   flex-direction: column;
@@ -933,6 +984,46 @@ a {
   }
 
   .side__foot {
+    justify-content: center;
+    padding: var(--s-1);
+    border: 0;
+    background: none;
+  }
+}
+
+/*
+  1280px 以上手動收合（.shell--collapsed）：沿用上面 960～1279px 只有圖示的窄欄外觀。
+  欄寬直接切換、不做動畫，表格只重排一次，不會在動畫過程中一直重算欄寬而跳動。
+*/
+@media (min-width: 1280px) {
+  .shell--collapsed {
+    --side-w: 68px;
+  }
+
+  .shell--collapsed .brand {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .shell--collapsed .brand__name,
+  .shell--collapsed .side__label,
+  .shell--collapsed .side__heading,
+  .shell--collapsed .side__who {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .shell--collapsed .side__link,
+  .shell--collapsed .side__toggle {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .shell--collapsed .side__foot {
     justify-content: center;
     padding: var(--s-1);
     border: 0;
